@@ -7,5 +7,5 @@ import com.support.smart_customer_support.entity.User;
 
 @Repository
 public interface UserRepo extends JpaRepository<User, Long> {
-
+     
 }

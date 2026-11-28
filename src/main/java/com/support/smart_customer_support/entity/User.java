@@ -3,6 +3,7 @@ package com.support.smart_customer_support.entity;
 import java.time.LocalDateTime;
 
 import org.hibernate.annotations.CreationTimestamp;
+import org.hibernate.annotations.UpdateTimestamp;
 
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
@@ -19,6 +20,14 @@ public class User {
 	@Id
 	@GeneratedValue(strategy = GenerationType.IDENTITY)
 	private Long id;
+
+	public Long getId() {
+		return id;
+	}
+
+	public void setId(Long id) {
+		this.id = id;
+	}
 
 	@Column(name = "name", nullable = false, length = 100)
 	private String name;
@@ -43,8 +52,8 @@ public class User {
 	@Column(name = "created_at", nullable = false, updatable = false)
 	private LocalDateTime createdAt;
 
-	@CreationTimestamp
-	@Column(name = "updated_at", nullable = false, updatable = false)
+	@UpdateTimestamp
+	@Column(name = "updated_at", nullable = false)
 	private LocalDateTime updateAt;
 
 	// Enum for role

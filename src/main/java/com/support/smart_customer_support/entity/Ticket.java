@@ -25,6 +25,38 @@ import lombok.Setter;
 @Entity
 @Table(name = "tickets")
 public class Ticket {
+	public String getTicketNo() {
+		return ticketNo;
+	}
+
+	public void setTicketNo(String ticketNo) {
+		this.ticketNo = ticketNo;
+	}
+
+	public Long getId() {
+		return id;
+	}
+
+	public void setId(Long id) {
+		this.id = id;
+	}
+
+	public User getCustomer() {
+		return customer;
+	}
+
+	public void setCustomer(User customer) {
+		this.customer = customer;
+	}
+
+	public Category getCategory() {
+		return category;
+	}
+
+	public void setCategory(Category category) {
+		this.category = category;
+	}
+
 	@Id
 	@GeneratedValue(strategy = GenerationType.IDENTITY)
 	private Long id;
@@ -33,86 +65,75 @@ public class Ticket {
 	private String ticketNo;
 
 	// Relationship with User (customer)
-    @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "customer_id", nullable = false)
-    private User customer;
-    
- // Relationship with Category (can be null)
-    @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "category_id")
-    private Category category;
-    
-    @Column(name = "subject", nullable = false, length = 200)
-    private String subject;
-    
-    @Column(name = "description", nullable = false, columnDefinition = "TEXT")
-    private String description;
-    
-    @Enumerated(EnumType.STRING)
-    @Column(name = "status", nullable = false)
-    private Status status = Status.OPEN;
+	@ManyToOne(fetch = FetchType.LAZY)
+	@JoinColumn(name = "customer_id", nullable = false)
+	private User customer;
 
-    @Enumerated(EnumType.STRING)
-    @Column(name = "priority", nullable = false)
-    private Priority priority = Priority.MEDIUM;
-    
- // ========== AI Generated Fields ==========
-    @Enumerated(EnumType.STRING)
-    @Column(name = "sentiment")
-    private Sentiment sentiment;
+	// Relationship with Category (can be null)
+	@ManyToOne(fetch = FetchType.LAZY)
+	@JoinColumn(name = "category_id")
+	private Category category;
 
-    @Column(name = "sentiment_score", precision = 3, scale = 2)
-    private BigDecimal sentimentScore;
+	@Column(name = "subject", nullable = false, length = 200)
+	private String subject;
 
-    @Column(name = "ai_priority_reason", columnDefinition = "TEXT")
-    private String aiPriorityReason;
+	@Column(name = "description", nullable = false, columnDefinition = "TEXT")
+	private String description;
 
-    @Column(name = "ai_suggested_resolution", columnDefinition = "TEXT")
-    private String aiSuggestedResolution;
+	@Enumerated(EnumType.STRING)
+	@Column(name = "status", nullable = false)
+	private Status status = Status.OPEN;
 
-    // ========== Resolution & Feedback ==========
-    @Column(name = "resolution_notes", columnDefinition = "TEXT")
-    private String resolutionNotes;
+	@Enumerated(EnumType.STRING)
+	@Column(name = "priority", nullable = false)
+	private Priority priority = Priority.MEDIUM;
 
-    @Column(name = "feedback_rating")
-    private Integer feedbackRating;          // 1 to 5
+	// ========== AI Generated Fields ==========
+	@Enumerated(EnumType.STRING)
+	@Column(name = "sentiment")
+	private Sentiment sentiment;
 
-    @Column(name = "feedback_comment", columnDefinition = "TEXT")
-    private String feedbackComment;
+	@Column(name = "sentiment_score", precision = 3, scale = 2)
+	private BigDecimal sentimentScore;
 
-    // ========== Timestamps ==========
-    @CreationTimestamp
-    @Column(name = "created_at", nullable = false, updatable = false)
-    private LocalDateTime createdAt;
+	@Column(name = "ai_priority_reason", columnDefinition = "TEXT")
+	private String aiPriorityReason;
 
-    @UpdateTimestamp
-    @Column(name = "updated_at", nullable = false)
-    private LocalDateTime updatedAt;
+	@Column(name = "ai_suggested_resolution", columnDefinition = "TEXT")
+	private String aiSuggestedResolution;
 
-    @Column(name = "resolved_at")
-    private LocalDateTime resolvedAt;
+	// ========== Resolution & Feedback ==========
+	@Column(name = "resolution_notes", columnDefinition = "TEXT")
+	private String resolutionNotes;
 
-    // ========== Enums ==========
-    public enum Status {
-        OPEN,
-        ASSIGNED,
-        IN_PROGRESS,
-        RESOLVED,
-        CLOSED
-    }
+	@Column(name = "feedback_rating")
+	private Integer feedbackRating; // 1 to 5
 
-    public enum Priority {
-        LOW,
-        MEDIUM,
-        HIGH,
-        CRITICAL
-    }
+	@Column(name = "feedback_comment", columnDefinition = "TEXT")
+	private String feedbackComment;
 
-    public enum Sentiment {
-        POSITIVE,
-        NEUTRAL,
-        NEGATIVE,
-        ANGRY
-    }
+	// ========== Timestamps ==========
+	@CreationTimestamp
+	@Column(name = "created_at", nullable = false, updatable = false)
+	private LocalDateTime createdAt;
+
+	@UpdateTimestamp
+	@Column(name = "updated_at", nullable = false)
+	private LocalDateTime updatedAt;
+
+	@Column(name = "resolved_at")
+	private LocalDateTime resolvedAt;
+
+	// ========== Enums ==========
+	public enum Status {
+		OPEN, ASSIGNED, IN_PROGRESS, RESOLVED, CLOSED
+	}
+
+	public enum Priority {
+		LOW, MEDIUM, HIGH, CRITICAL
+	}
+
+	public enum Sentiment {
+		POSITIVE, NEUTRAL, NEGATIVE, ANGRY
+	}
 }
-
