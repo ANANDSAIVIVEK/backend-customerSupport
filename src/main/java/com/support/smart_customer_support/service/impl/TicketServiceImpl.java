@@ -20,7 +20,7 @@ public class TicketServiceImpl implements TicketService {
 	private final UserRepo userRepo;
 	private final CategoryRepo categoryRepo;
 
-//create constructor
+	// create constructor
 	public TicketServiceImpl(TicketRepo ticketRepo, UserRepo userRepo, CategoryRepo categoryRepo) {
 		super();
 		this.ticketRepo = ticketRepo;
@@ -28,51 +28,58 @@ public class TicketServiceImpl implements TicketService {
 		this.categoryRepo = categoryRepo;
 	}
 
-	
 	@Override
 	public Ticket createTicket(Ticket ticket) {
 		// 1. Get the existing customer
-		User customer = userRepo.findById(ticket.getCustomer().getId()).orElseThrow(() -> new RuntimeException("Customer not found"));
-		 // 2. Set the customer
+		User customer = userRepo.findById(ticket.getCustomer().getId())
+				.orElseThrow(() -> new RuntimeException("Customer not found"));
+
+		// 2. Set the customer
 		ticket.setCustomer(customer);
 		// 3. Get the category if provided
-		if(ticket.getCategory()!= null) {
-			Category category = categoryRepo.findById(ticket.getCategory().getId()).orElseThrow(() -> new RuntimeException("category not found"));
+		if (ticket.getCategory() != null) {
+			Category category = categoryRepo.findById(ticket.getCategory().getId())
+					.orElseThrow(() -> new RuntimeException("category not found"));
 			ticket.setCategory(category);
 		}
-		 // 4. Generate a unique ticket number
-		ticket.setTicketNo("TCK-"+UUID.randomUUID().toString().substring(0,8).toUpperCase());
-		 // 5. Save the ticket
+		// 4. Generate a unique ticket number
+		ticket.setTicketNo("TCK-" + UUID.randomUUID().toString().substring(0, 8).toUpperCase());
+		// 5. Save the ticket
 		return ticketRepo.save(ticket);
 	}
 
 	@Override
 	public List<Ticket> getAllTickets() {
-		// TODO Auto-generated method stub
-		return null;
+		return ticketRepo.findAll();
 	}
-
+	
 	@Override
 	public Ticket getTicketById(Long id) {
-		// TODO Auto-generated method stub
-		return null;
+		return ticketRepo.findById(id).orElseThrow(() -> new RuntimeException("Ticket not found with ID: " + id));
 	}
 
 	@Override
-	public Ticket getCustomerTickets(Long customerId) {
-		// TODO Auto-generated method stub
-		return null;
+	public List<Ticket> getCustomerTickets(Long customerId) {
+		return ticketRepo.findByCustomer_Id(customerId);
 	}
 
+	//update Tickets
 	@Override
 	public Ticket updateTicket(Long id, Ticket ticket) {
-		// TODO Auto-generated method stub
-		return null;
+		Ticket existingTicket = ticketRepo.findById(id).orElseThrow(() -> new RuntimeException("Ticket not found with Id:"+id));
+		existingTicket.setSubject(ticket.getSubject());
+	    existingTicket.setDescription(ticket.getDescription());
+	    existingTicket.setStatus(ticket.getStatus());
+	    existingTicket.setPriority(ticket.getPriority());
+
+		return ticketRepo.save(existingTicket);
 	}
 
 	@Override
 	public void deleteTicket(Long id) {
-		// TODO Auto-generated method stub
+		Ticket ticket = ticketRepo.findById(id)
+	            .orElseThrow(() -> new RuntimeException("Ticket not found"));
+		ticketRepo.delete(ticket);
 
 	}
 
