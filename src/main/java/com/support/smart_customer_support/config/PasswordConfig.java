@@ -1,0 +1,14 @@
+package com.support.smart_customer_support.config;
+
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Configuration;
+import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
+import org.springframework.security.crypto.password.PasswordEncoder;
+
+@Configuration
+public class PasswordConfig {
+@Bean
+public PasswordEncoder passwordEmcoder() {
+	return new BCryptPasswordEncoder();
+}
+}
