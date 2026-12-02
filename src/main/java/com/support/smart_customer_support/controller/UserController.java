@@ -1,7 +1,5 @@
 package com.support.smart_customer_support.controller;
 
-import javax.management.relation.Role;
-
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -12,6 +10,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 import com.support.smart_customer_support.dto.RegisterRequest;
+import com.support.smart_customer_support.dto.RegisterResponse;
 import com.support.smart_customer_support.entity.User;
 import com.support.smart_customer_support.service.UserService;
 
@@ -25,7 +24,7 @@ public class UserController {
 	}
 
 	@PostMapping("/register")
-	public ResponseEntity<User> registerUser(@RequestBody RegisterRequest request) {
+	public ResponseEntity<RegisterResponse> registerUser(@RequestBody RegisterRequest request) {
 
 		User user = new User();
 
@@ -36,8 +35,14 @@ public class UserController {
 		user.setRole(User.Role.CUSTOMER);
 
 		User savedUser = userService.registerUser(user);
+	    RegisterResponse response = new RegisterResponse();
+	    response.setId(savedUser.getId());
+	    response.setName(savedUser.getName());
+	    response.setEmail(savedUser.getEmail());
+	    response.setPhone(savedUser.getPhone());
+	    response.setRole(savedUser.getRole());
 
-		return ResponseEntity.ok(savedUser);
+		return ResponseEntity.ok(response);
 	}
 
 	@GetMapping("/{id}")

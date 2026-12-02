@@ -20,6 +20,9 @@ public class UserServiceImpl implements UserService{
 	}
 	@Override
 	public User registerUser(User user) {
+		if (userRepo.findByEmail(user.getEmail()).isPresent()) {
+		    throw new RuntimeException("Email already registered");
+		}
 		user.setPasswordHash(passwordEncoder.encode(user.getPasswordHash()));
 		return userRepo.save(user);
 	}
