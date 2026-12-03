@@ -8,16 +8,19 @@ import com.support.smart_customer_support.dto.AuthResponse;
 import com.support.smart_customer_support.entity.User;
 import com.support.smart_customer_support.repo.UserRepo;
 import com.support.smart_customer_support.service.AuthService;
+import com.support.smart_customer_support.security.JwtService;
 
 @Service
 public class AuthServiceImpl implements AuthService{
 	private final UserRepo userRepo;
 	private final PasswordEncoder passwordEncoder;
+	private final JwtService jwtService;
 
-	public AuthServiceImpl(UserRepo userRepo, PasswordEncoder passwordEncoder) {
+	public AuthServiceImpl(UserRepo userRepo, PasswordEncoder passwordEncoder, JwtService jwtService) {
 		super();
 		this.userRepo = userRepo;
 		this.passwordEncoder = passwordEncoder;
+		this.jwtService = jwtService;
 	}
 
 	
@@ -36,6 +39,9 @@ public class AuthServiceImpl implements AuthService{
                 user.getPasswordHash())) {
             throw new RuntimeException("Invalid email or password");
         }
+        
+        String token = jwtService.generateToken(user);
+        
      // Prepare response
         AuthResponse response = new AuthResponse();
         response.setMessage("Login successful");
@@ -43,6 +49,7 @@ public class AuthServiceImpl implements AuthService{
         response.setName(user.getName());
         response.setEmail(user.getEmail());
         response.setRole(user.getRole());
+        response.setToken(token);
 
 		return response;
 	}

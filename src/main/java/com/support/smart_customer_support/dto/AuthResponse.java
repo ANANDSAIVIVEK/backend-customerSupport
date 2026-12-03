@@ -8,6 +8,13 @@ public class AuthResponse {
 	private String name;
 	private String email;
 	private User.Role role;
+	private String token;
+	public String getToken() {
+		return token;
+	}
+	public void setToken(String token) {
+		this.token = token;
+	}
 	public String getMessage() {
 		return message;
 	}

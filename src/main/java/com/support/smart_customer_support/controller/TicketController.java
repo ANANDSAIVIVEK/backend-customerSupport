@@ -51,7 +51,7 @@ public class TicketController {
 
 	// 5. Update ticket
 	@PutMapping("/{id}")
-	public Ticket updateTicket(@PathVariable Long id, Ticket ticket) {
+	public Ticket updateTicket(@PathVariable Long id, @RequestBody Ticket ticket) {
 		return ticketService.updateTicket(id, ticket);
 	}
 
