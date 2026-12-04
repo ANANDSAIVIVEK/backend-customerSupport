@@ -1,3 +1,4 @@
+
 package com.support.smart_customer_support.security;
 
 import java.io.IOException;
@@ -5,6 +6,7 @@ import java.io.IOException;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.core.userdetails.UserDetails;
+import org.springframework.security.core.userdetails.UsernameNotFoundException;
 import org.springframework.security.web.authentication.WebAuthenticationDetailsSource;
 import org.springframework.stereotype.Component;
 import org.springframework.web.filter.OncePerRequestFilter;
@@ -23,73 +25,76 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
 	private final JwtService jwtService;
 	private final CustomUserDetailsService userDetailsService;
 
-	public JwtAuthenticationFilter(JwtService jwtService, CustomUserDetailsService customUserDetailsService) {
-		super();
+	public JwtAuthenticationFilter(JwtService jwtService, CustomUserDetailsService userDetailsService) {
 		this.jwtService = jwtService;
-		this.userDetailsService = customUserDetailsService;
+		this.userDetailsService = userDetailsService;
+	}
+
+	// Skip JWT validation for public endpoints
+	@Override
+	protected boolean shouldNotFilter(HttpServletRequest request) {
+		String path = request.getServletPath();
+
+		return path.equals("/api/users/register") || path.equals("/api/auth/login");
 	}
 
 	@Override
 	protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response, FilterChain filterChain)
 			throws ServletException, IOException {
+
 		final String authHeader = request.getHeader("Authorization");
 
-		// Check whether Authorization header contains Bearer token
+		// No Bearer token: continue; protected endpoints are handled by SecurityConfig
 		if (authHeader == null || !authHeader.startsWith("Bearer ")) {
 			filterChain.doFilter(request, response);
 			return;
 		}
+
 		final String jwtToken = authHeader.substring(7);
 
 		try {
-			// Extract email from JWT
 			String email = jwtService.extractEmail(jwtToken);
 
-			// Authenticate only if user is not already authenticated
 			if (email != null && SecurityContextHolder.getContext().getAuthentication() == null) {
 
 				User user = userDetailsService.getUserByEmail(email);
 
-				// Check whether the account is active
+				// Reject inactive accounts
 				if (!Boolean.TRUE.equals(user.getActive())) {
 					response.setStatus(HttpServletResponse.SC_FORBIDDEN);
 					response.setContentType("application/json");
 					response.setCharacterEncoding("UTF-8");
-
-					response.getWriter().write(
-					    "{\"status\":403,\"error\":\"Forbidden\",\"message\":\"Your account is inactive\"}"
-					);
-
+					response.getWriter()
+							.write("{\"status\":403,\"error\":\"Forbidden\",\"message\":\"Your account is inactive\"}");
 					return;
 				}
 
-				// Load user from database
 				UserDetails userDetails = userDetailsService.loadUserByUsername(email);
 
-				// Validate token
-				if (jwtService.isTokenValid(jwtToken, user)) {
-
-					UsernamePasswordAuthenticationToken authentication = new UsernamePasswordAuthenticationToken(
-							userDetails, null, userDetails.getAuthorities());
-
-					authentication.setDetails(new WebAuthenticationDetailsSource().buildDetails(request));
-
-					// Store authentication in SecurityContext
-					SecurityContextHolder.getContext().setAuthentication(authentication);
-
+				if (!jwtService.isTokenValid(jwtToken, user)) {
+					response.sendError(HttpServletResponse.SC_UNAUTHORIZED, "Invalid or expired JWT token");
+					return;
 				}
+
+				UsernamePasswordAuthenticationToken authentication = new UsernamePasswordAuthenticationToken(
+						userDetails, null, userDetails.getAuthorities());
+
+				authentication.setDetails(new WebAuthenticationDetailsSource().buildDetails(request));
+
+				SecurityContextHolder.getContext().setAuthentication(authentication);
 			}
 
 		} catch (JwtException | IllegalArgumentException ex) {
 			SecurityContextHolder.clearContext();
 			response.sendError(HttpServletResponse.SC_UNAUTHORIZED, "Invalid or expired JWT token");
 			return;
-		} catch (org.springframework.security.core.userdetails.UsernameNotFoundException ex) {
+
+		} catch (UsernameNotFoundException ex) {
 			SecurityContextHolder.clearContext();
 			response.sendError(HttpServletResponse.SC_UNAUTHORIZED, "User not found");
 			return;
 		}
-		filterChain.doFilter(request, response);
 
+		filterChain.doFilter(request, response);
 	}
 }

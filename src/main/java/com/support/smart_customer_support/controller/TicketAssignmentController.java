@@ -11,6 +11,7 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
+import com.support.smart_customer_support.dto.AssignTicketRequest;
 import com.support.smart_customer_support.entity.TicketAssignment;
 import com.support.smart_customer_support.service.TicketAssignmentService;
 
@@ -24,10 +25,10 @@ public class TicketAssignmentController {
 		this.assignmentService = assignmentService;
 	}
 
-	// 1. Assign ticket
+	 // ADMIN: Assign a ticket to an agent
 	@PostMapping
-	public TicketAssignment assignTicket(@RequestBody TicketAssignment assignment) {
-		return assignmentService.assignTicket(assignment);
+	public TicketAssignment assignTicket(@RequestBody AssignTicketRequest request) {
+		return assignmentService.assignTicket(request);
 	}
 	
 	// 2. Get all assignments
@@ -42,7 +43,7 @@ public class TicketAssignmentController {
         return assignmentService.getAssignmentById(id);
     }
     
-    // 4. Get assignments by agent
+    // 4.ADMIN: Get assignments by particular agent
     @GetMapping("/agent/{agentId}")
     public List<TicketAssignment> getAssignmentsByAgent(@PathVariable Long agentId) {
         return assignmentService.getAssignmentsByAgent(agentId);
@@ -54,18 +55,24 @@ public class TicketAssignmentController {
         return assignmentService.getAssignmentsByTicket(ticketId);
     }
     
+ // AGENT: Get my own active assignments
+    @GetMapping("/my")
+    public List<TicketAssignment> getMyAssignments() {
+        return assignmentService.getMyAssignment();
+    }
+    
  // 6. Update assignment
     @PutMapping("/{id}")
     public TicketAssignment updateAssignment(
             @PathVariable Long id,
-            @RequestBody TicketAssignment assignment) {
-        return assignmentService.updateAssignment(id, assignment);
+            @RequestBody AssignTicketRequest  request) {
+        return assignmentService.updateAssignment(id, request);
     }
     
- // 7. Delete assignment
+ // 7. ADMIN: Deactivate an assignment
     @DeleteMapping("/{id}")
     public String deleteAssignment(@PathVariable Long id) {
         assignmentService.deleteAssignment(id);
-        return "Assignment deleted successfully: " + id;
+        return "Assignment deactivated successfully: " + id;
     }
 }
