@@ -11,4 +11,5 @@ public interface TicketService {
 	List<Ticket> getCustomerTickets(Long customerId);
 	Ticket updateTicket(Long id, Ticket ticket);
 	void deleteTicket(Long id);
+	Ticket updateAgentTicketStatus(Long ticketId, Ticket.Status status);
 }

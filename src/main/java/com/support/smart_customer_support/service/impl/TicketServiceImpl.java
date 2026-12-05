@@ -10,6 +10,7 @@ import org.springframework.stereotype.Service;
 
 import com.support.smart_customer_support.entity.Category;
 import com.support.smart_customer_support.entity.Ticket;
+import com.support.smart_customer_support.entity.Ticket.Status;
 import com.support.smart_customer_support.entity.TicketAssignment;
 import com.support.smart_customer_support.entity.User;
 import com.support.smart_customer_support.repo.CategoryRepo;
@@ -179,6 +180,37 @@ public class TicketServiceImpl implements TicketService {
 		Ticket ticket = findTicket(id);
 		ticketRepo.delete(ticket);
 
+	}
+
+	@Override
+	public Ticket updateAgentTicketStatus(Long ticketId, Status status) {
+		User currentUser = getCurrentUser();
+		if (currentUser.getRole() != User.Role.AGENT) {
+			throw new AccessDeniedException("Only agents can update ticket status");
+		}
+		if (!Boolean.TRUE.equals(currentUser.getActive())) {
+			throw new AccessDeniedException("Agent account is inactive");
+		}
+		Ticket ticket = findTicket(ticketId);
+		// Verify that this ticket is assigned to the logged-in agent
+		if (!isAssignedAgent(ticketId, currentUser.getId())) {
+			throw new AccessDeniedException("You are not assigned to this ticket");
+		}
+
+		// Allow only these status transitions
+		if (ticket.getStatus() != Ticket.Status.ASSIGNED && ticket.getStatus() != Ticket.Status.IN_PROGRESS) {
+			throw new RuntimeException("This ticket cannot be updated from its current status");
+		}
+		if (status != Ticket.Status.IN_PROGRESS && status != Ticket.Status.RESOLVED) {
+			throw new RuntimeException("Agents can only set IN_PROGRESS or RESOLVED status");
+		}
+		// Prevent skipping directly from ASSIGNED to RESOLVED
+		if (ticket.getStatus() == Ticket.Status.ASSIGNED && status == Ticket.Status.RESOLVED) {
+			throw new RuntimeException("Move the ticket to IN_PROGRESS before resolving it");
+		}
+		ticket.setStatus(status);
+
+		return ticketRepo.save(ticket);
 	}
 
 }
