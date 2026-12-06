@@ -2,16 +2,18 @@ package com.support.smart_customer_support.service;
 
 import java.util.List;
 
-import com.support.smart_customer_support.entity.TicketComments;
+import com.support.smart_customer_support.dto.CreateTicketCommentRequest;
+import com.support.smart_customer_support.dto.TicketCommentResponse;
+//import com.support.smart_customer_support.entity.TicketComments;
 
 public interface TicketCommentsService {
-	TicketComments createComment(TicketComments comment);
+	TicketCommentResponse createComment(CreateTicketCommentRequest request);
 
-    List<TicketComments> getCommentsByTicket(Long ticketId);
+    List<TicketCommentResponse> getCommentsByTicket(Long ticketId);
 
-    TicketComments getCommentById(Long id);
+    TicketCommentResponse getCommentById(Long id);
 
-    TicketComments updateComment(Long id, TicketComments comment);
+    TicketCommentResponse updateComment(Long id, CreateTicketCommentRequest request);
 
     void deleteComment(Long id);
 }
