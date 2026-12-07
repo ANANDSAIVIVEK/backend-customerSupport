@@ -5,6 +5,7 @@ import java.util.List;
 import org.springframework.stereotype.Service;
 
 import com.support.smart_customer_support.entity.Category;
+import com.support.smart_customer_support.exception.ResourceNotFoundException;
 import com.support.smart_customer_support.repo.CategoryRepo;
 import com.support.smart_customer_support.service.CategoryService;
 
@@ -28,13 +29,13 @@ public class CategoryServiceImpl implements CategoryService {
 
 	@Override
 	public Category getCategoryById(Long id) {
-		return categoryRepo.findById(id).orElseThrow(() -> new RuntimeException("Category not found with ID: " + id));
+		return categoryRepo.findById(id).orElseThrow(() -> new ResourceNotFoundException("Category not found with ID: " + id));
 	}
 
 	@Override
 	public Category updateCategory(Long id, Category category) {
 		Category existingCustomer = categoryRepo.findById(id)
-				.orElseThrow(() -> new RuntimeException("Category not found with Id: " + id));
+				.orElseThrow(() -> new ResourceNotFoundException("Category not found with Id: " + id));
 		existingCustomer.setName(category.getName());
 		existingCustomer.setDescription(category.getDescription());
 		existingCustomer.setActive(category.getActive());

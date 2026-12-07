@@ -11,6 +11,8 @@ import com.support.smart_customer_support.dto.AssignTicketRequest;
 import com.support.smart_customer_support.entity.Ticket;
 import com.support.smart_customer_support.entity.TicketAssignment;
 import com.support.smart_customer_support.entity.User;
+import com.support.smart_customer_support.exception.ForbiddenException;
+import com.support.smart_customer_support.exception.ResourceNotFoundException;
 import com.support.smart_customer_support.repo.TicketAssignmentRepo;
 import com.support.smart_customer_support.repo.TicketRepo;
 import com.support.smart_customer_support.repo.UserRepo;
@@ -38,7 +40,7 @@ public class TicketAssignmentServiceImpl implements TicketAssignmentService {
 
 		String email = authentication.getName();
 
-		return userRepo.findByEmail(email).orElseThrow(() -> new RuntimeException("User not found"));
+		return userRepo.findByEmail(email).orElseThrow(() -> new ResourceNotFoundException("User not found"));
 	}
 
 	// Only ADMIN can perform assignment management
@@ -55,12 +57,12 @@ public class TicketAssignmentServiceImpl implements TicketAssignmentService {
 
 	// Validate selected agent
 	private User getValidAgent(Long agentId) {
-		User agent = userRepo.findById(agentId).orElseThrow(() -> new RuntimeException("Agent not found"));
+		User agent = userRepo.findById(agentId).orElseThrow(() -> new ResourceNotFoundException("Agent not found"));
 		if (agent.getRole() != User.Role.AGENT) {
-			throw new RuntimeException("Selected user is not an agent");
+			throw new ForbiddenException("Selected user is not an agent");
 		}
 		if (!Boolean.TRUE.equals(agent.getActive())) {
-			throw new RuntimeException("Selected agent is inactive");
+			throw new ForbiddenException("Selected agent is inactive");
 		}
 		return agent;
 	}
@@ -72,7 +74,7 @@ public class TicketAssignmentServiceImpl implements TicketAssignmentService {
 				.anyMatch(assignment -> Boolean.TRUE.equals(assignment.getActive())
 						&& (excludeId == null || !assignment.getId().equals(excludeId)));
 		if (alreadyAssigned) {
-			throw new RuntimeException("Ticket already has an active assignment");
+			throw new ForbiddenException("Ticket already has an active assignment");
 		}
 	}
 
@@ -82,7 +84,7 @@ public class TicketAssignmentServiceImpl implements TicketAssignmentService {
 		User admin = getCurrentAdmin();
 
 		Ticket ticket = ticketRepo.findById(request.getTicketId())
-				.orElseThrow(() -> new RuntimeException("Ticket not found"));
+				.orElseThrow(() -> new ResourceNotFoundException("Ticket not found"));
 
 		User agent = getValidAgent(request.getAgentId());
 
@@ -110,7 +112,7 @@ public class TicketAssignmentServiceImpl implements TicketAssignmentService {
 	public TicketAssignment getAssignmentById(Long id) {
 		getCurrentAdmin();
 		return assignmentRepo.findById(id)
-				.orElseThrow(() -> new RuntimeException("Assignment not found with ID: " + id));
+				.orElseThrow(() -> new ResourceNotFoundException("Assignment not found with ID: " + id));
 	}
 
 	@Override
@@ -130,16 +132,16 @@ public class TicketAssignmentServiceImpl implements TicketAssignmentService {
 
 		User admin = getCurrentAdmin();
 		TicketAssignment existingAssignment = assignmentRepo.findById(id)
-				.orElseThrow(() -> new RuntimeException("Assignment not found"));
+				.orElseThrow(() -> new ResourceNotFoundException("Assignment not found"));
 
 		if (!Boolean.TRUE.equals(existingAssignment.getActive())) {
-			throw new RuntimeException("Cannot update an inactive assignment");
+			throw new ForbiddenException("Cannot update an inactive assignment");
 		}
 
 		User agent = getValidAgent(request.getAgentId());
 
 		if (agent.getRole() != User.Role.AGENT) {
-			throw new RuntimeException("Selected user is not an agent");
+			throw new ForbiddenException("Selected user is not an agent");
 		}
 
 		checkActiveAssignment(existingAssignment.getTicket().getId(), id);
@@ -154,7 +156,7 @@ public class TicketAssignmentServiceImpl implements TicketAssignmentService {
 	public void deleteAssignment(Long id) {
 		getCurrentAdmin();
 		TicketAssignment assignment = assignmentRepo.findById(id)
-				.orElseThrow(() -> new RuntimeException("Assignment not found"));
+				.orElseThrow(() -> new ResourceNotFoundException("Assignment not found"));
 		// Keep assignment history instead of permanently deleting it
 		assignment.setActive(false);
 

@@ -39,7 +39,6 @@ public class TicketCommentsController {
 
 		return ResponseEntity.ok(commentsService.getCommentsByTicket(ticketId));
 	}
-	
 
 	// Get one comment
 	@GetMapping("/{id}")
@@ -60,6 +59,6 @@ public class TicketCommentsController {
 	@DeleteMapping("/{id}")
 	public ResponseEntity<String> deleteComment(@PathVariable Long id) {
 		commentsService.deleteComment(id);
-		return ResponseEntity.ok("Comment deleted successfully" );
+		return ResponseEntity.ok("Comment deleted successfully");
 	}
 }

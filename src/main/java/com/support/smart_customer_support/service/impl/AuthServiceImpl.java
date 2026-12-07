@@ -6,9 +6,11 @@ import org.springframework.stereotype.Service;
 import com.support.smart_customer_support.dto.AuthRequest;
 import com.support.smart_customer_support.dto.AuthResponse;
 import com.support.smart_customer_support.entity.User;
+import com.support.smart_customer_support.exception.BadRequestException;
+import com.support.smart_customer_support.exception.ForbiddenException;
 import com.support.smart_customer_support.repo.UserRepo;
-import com.support.smart_customer_support.service.AuthService;
 import com.support.smart_customer_support.security.JwtService;
+import com.support.smart_customer_support.service.AuthService;
 
 @Service
 public class AuthServiceImpl implements AuthService{
@@ -28,16 +30,16 @@ public class AuthServiceImpl implements AuthService{
 	@Override
 	public AuthResponse login(AuthRequest request) {
 		// Find user using email
-		User user = userRepo.findByEmail(request.getEmail()).orElseThrow(() -> new RuntimeException("Invalid emil or password"));
+		User user = userRepo.findByEmail(request.getEmail()).orElseThrow(() -> new BadRequestException("Invalid emil or password"));
 		// Check whether account is active
 		if (!Boolean.TRUE.equals(user.getActive())) {
-            throw new RuntimeException("Account is inactive");
+            throw new ForbiddenException("Account is inactive");
         }
 		// Verify password using BCrypt
         if (!passwordEncoder.matches(
                 request.getPassword(),
                 user.getPasswordHash())) {
-            throw new RuntimeException("Invalid email or password");
+            throw new BadRequestException("Invalid email or password");
         }
         
         String token = jwtService.generateToken(user);

@@ -13,6 +13,9 @@ import com.support.smart_customer_support.entity.Ticket;
 import com.support.smart_customer_support.entity.Ticket.Status;
 import com.support.smart_customer_support.entity.TicketAssignment;
 import com.support.smart_customer_support.entity.User;
+import com.support.smart_customer_support.exception.BadRequestException;
+import com.support.smart_customer_support.exception.ForbiddenException;
+import com.support.smart_customer_support.exception.ResourceNotFoundException;
 import com.support.smart_customer_support.repo.CategoryRepo;
 import com.support.smart_customer_support.repo.TicketAssignmentRepo;
 import com.support.smart_customer_support.repo.TicketRepo;
@@ -44,7 +47,7 @@ public class TicketServiceImpl implements TicketService {
 			throw new AccessDeniedException("User is not authenticated");
 		}
 		String email = authentication.getName();
-		return userRepo.findByEmail(email).orElseThrow(() -> new RuntimeException("User not found"));
+		return userRepo.findByEmail(email).orElseThrow(() -> new ResourceNotFoundException("User not found"));
 	}
 
 	// Check whether current user is ADMIN
@@ -69,7 +72,7 @@ public class TicketServiceImpl implements TicketService {
 	// Find ticket
 	private Ticket findTicket(Long id) {
 
-		return ticketRepo.findById(id).orElseThrow(() -> new RuntimeException("Ticket not found with ID: " + id));
+		return ticketRepo.findById(id).orElseThrow(() -> new ResourceNotFoundException("Ticket not found with ID: " + id));
 	}
 
 	// 1. Create ticket
@@ -83,13 +86,13 @@ public class TicketServiceImpl implements TicketService {
 		} else if (isAdmin(currentUser)) {
 			// Admin can create a ticket for a selected customer
 			if (ticket.getCustomer() == null || ticket.getCustomer().getId() == null) {
-				throw new RuntimeException("Customer ID is required");
+				throw new BadRequestException("Customer ID is required");
 			}
 			customer = userRepo.findById(ticket.getCustomer().getId())
-					.orElseThrow(() -> new RuntimeException("Customer not found"));
+					.orElseThrow(() -> new ResourceNotFoundException("Customer not found"));
 
 			if (customer.getRole() != User.Role.CUSTOMER) {
-				throw new RuntimeException("Ticket must belong to a customer");
+				throw new ForbiddenException	("Ticket must belong to a customer");
 			}
 		} else {
 			throw new AccessDeniedException("Agents cannot create customer tickets");
@@ -98,7 +101,7 @@ public class TicketServiceImpl implements TicketService {
 		if (ticket.getCategory() != null && ticket.getCategory().getId() != null) {
 
 			Category category = categoryRepo.findById(ticket.getCategory().getId())
-					.orElseThrow(() -> new RuntimeException("Category not found"));
+					.orElseThrow(() -> new ResourceNotFoundException("Category not found"));
 
 			ticket.setCategory(category);
 		} else {
@@ -199,14 +202,14 @@ public class TicketServiceImpl implements TicketService {
 
 		// Allow only these status transitions
 		if (ticket.getStatus() != Ticket.Status.ASSIGNED && ticket.getStatus() != Ticket.Status.IN_PROGRESS) {
-			throw new RuntimeException("This ticket cannot be updated from its current status");
+			throw new BadRequestException("This ticket cannot be updated from its current status");
 		}
 		if (status != Ticket.Status.IN_PROGRESS && status != Ticket.Status.RESOLVED) {
-			throw new RuntimeException("Agents can only set IN_PROGRESS or RESOLVED status");
+			throw new BadRequestException("Agents can only set IN_PROGRESS or RESOLVED status");
 		}
 		// Prevent skipping directly from ASSIGNED to RESOLVED
 		if (ticket.getStatus() == Ticket.Status.ASSIGNED && status == Ticket.Status.RESOLVED) {
-			throw new RuntimeException("Move the ticket to IN_PROGRESS before resolving it");
+			throw new BadRequestException("Move the ticket to IN_PROGRESS before resolving it");
 		}
 		ticket.setStatus(status);
 

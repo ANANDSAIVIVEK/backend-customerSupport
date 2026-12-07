@@ -66,8 +66,9 @@ public class TicketController {
 	}
 
 	@PutMapping("/{id}/agent-status")
-	public ResponseEntity<Ticket> updateAgentTicketStatus( @PathVariable Long id, @RequestBody AgentTicketStatusRequest request) {
-	    Ticket updatedTicket = ticketService.updateAgentTicketStatus(id, request.getStatus());
-return ResponseEntity.ok(updatedTicket);
-}
+	public ResponseEntity<Ticket> updateAgentTicketStatus(@PathVariable Long id,
+			@RequestBody AgentTicketStatusRequest request) {
+		Ticket updatedTicket = ticketService.updateAgentTicketStatus(id, request.getStatus());
+		return ResponseEntity.ok(updatedTicket);
+	}
 }

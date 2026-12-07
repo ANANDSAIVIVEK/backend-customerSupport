@@ -12,6 +12,9 @@ import com.support.smart_customer_support.dto.TicketCommentResponse;
 import com.support.smart_customer_support.entity.Ticket;
 import com.support.smart_customer_support.entity.TicketComments;
 import com.support.smart_customer_support.entity.User;
+import com.support.smart_customer_support.exception.BadRequestException;
+import com.support.smart_customer_support.exception.ForbiddenException;
+import com.support.smart_customer_support.exception.ResourceNotFoundException;
 import com.support.smart_customer_support.repo.TicketAssignmentRepo;
 import com.support.smart_customer_support.repo.TicketCommentsRepo;
 import com.support.smart_customer_support.repo.TicketRepo;
@@ -45,7 +48,7 @@ public class TicketCommentsServiceImpl implements TicketCommentsService {
 		if (authentication == null || !authentication.isAuthenticated()) {
 			throw new RuntimeException("User is not authenticated");
 		}
-		return userRepo.findByEmail(authentication.getName()).orElseThrow(() -> new RuntimeException("User not found"));
+		return userRepo.findByEmail(authentication.getName()).orElseThrow(() -> new ResourceNotFoundException("User not found"));
 	}
 
 	// Check whether the current agent is assigned to this ticket
@@ -60,7 +63,7 @@ public class TicketCommentsServiceImpl implements TicketCommentsService {
 	private void checkTicketAccess(Ticket ticket, User user) {
 
 		if (!Boolean.TRUE.equals(user.getActive())) {
-			throw new RuntimeException("Your account is inactive");
+			throw new ForbiddenException("Your account is inactive");
 		}
 
 		switch (user.getRole()) {
@@ -71,19 +74,19 @@ public class TicketCommentsServiceImpl implements TicketCommentsService {
 		case CUSTOMER:
 
 			if (!ticket.getCustomer().getId().equals(user.getId())) {
-				throw new RuntimeException("You cannot access this ticket");
+				throw new ForbiddenException("You cannot access this ticket");
 			}
 			return;
 
 		case AGENT:
 
 			if (!isAssignedAgent(ticket.getId(), user.getId())) {
-				throw new RuntimeException("You are not assigned to this ticket");
+				throw new ForbiddenException("You are not assigned to this ticket");
 			}
 			return;
 
 		default:
-			throw new RuntimeException("Access denied");
+			throw new ForbiddenException("Access denied");
 		}
 	}
 
@@ -110,7 +113,7 @@ public class TicketCommentsServiceImpl implements TicketCommentsService {
 		User currentUser = getCurrentUser();
 
         TicketComments existingComment = commentsRepo.findById(id)
-                .orElseThrow(() -> new RuntimeException("Comment not found"));
+                .orElseThrow(() -> new ResourceNotFoundException("Comment not found"));
 
         checkTicketAccess(existingComment.getTicket(), currentUser);
 
@@ -119,7 +122,7 @@ public class TicketCommentsServiceImpl implements TicketCommentsService {
                 .equals(currentUser.getId());
 
         if (!isAdmin && !isAuthor) {
-            throw new RuntimeException(
+            throw new ForbiddenException(
                     "You can only delete your own comments");
         }
 
@@ -132,15 +135,15 @@ public class TicketCommentsServiceImpl implements TicketCommentsService {
 		User currentUser = getCurrentUser();
 
 		if (request.getTicketId() == null) {
-			throw new RuntimeException("Ticket ID is required");
+			throw new BadRequestException("Ticket ID is required");
 		}
 
 		if (request.getComment() == null || request.getComment().isBlank()) {
-			throw new RuntimeException("Comment cannot be empty");
+			throw new BadRequestException("Comment cannot be empty");
 		}
 
 		Ticket ticket = ticketRepo.findById(request.getTicketId())
-				.orElseThrow(() -> new RuntimeException("Ticket not found"));
+				.orElseThrow(() -> new ResourceNotFoundException("Ticket not found"));
 
 		checkTicketAccess(ticket, currentUser);
 
@@ -148,7 +151,7 @@ public class TicketCommentsServiceImpl implements TicketCommentsService {
 
 		// Customers cannot create internal notes
 		if (internal && currentUser.getRole() == User.Role.CUSTOMER) {
-			throw new RuntimeException("Customers cannot create internal notes");
+			throw new ForbiddenException("Customers cannot create internal notes");
 		}
 
 		TicketComments comment = new TicketComments();
@@ -169,7 +172,7 @@ public class TicketCommentsServiceImpl implements TicketCommentsService {
 		User currentUser = getCurrentUser();
 
 		TicketComments existingComment = commentsRepo.findById(id)
-				.orElseThrow(() -> new RuntimeException("Comment not found"));
+				.orElseThrow(() -> new ResourceNotFoundException("Comment not found"));
 
 		checkTicketAccess(existingComment.getTicket(), currentUser);
 
@@ -178,11 +181,11 @@ public class TicketCommentsServiceImpl implements TicketCommentsService {
 		boolean isAuthor = existingComment.getAuthor().getId().equals(currentUser.getId());
 
 		if (!isAdmin && !isAuthor) {
-			throw new RuntimeException("You can only edit your own comments");
+			throw new ForbiddenException("You can only edit your own comments");
 		}
 
 		if (request.getComment() == null || request.getComment().isBlank()) {
-			throw new RuntimeException("Comment cannot be empty");
+			throw new BadRequestException("Comment cannot be empty");
 		}
 
 		// Do not allow the request to change ticket, author,
@@ -197,7 +200,7 @@ public class TicketCommentsServiceImpl implements TicketCommentsService {
 	public List<TicketCommentResponse> getCommentsByTicket(Long ticketId) {
 		User currentUser = getCurrentUser();
 
-		Ticket ticket = ticketRepo.findById(ticketId).orElseThrow(() -> new RuntimeException("Ticket not found"));
+		Ticket ticket = ticketRepo.findById(ticketId).orElseThrow(() -> new ResourceNotFoundException("Ticket not found"));
 
 		checkTicketAccess(ticket, currentUser);
 
@@ -211,12 +214,12 @@ public class TicketCommentsServiceImpl implements TicketCommentsService {
 	public TicketCommentResponse getCommentById(Long id) {
 		User currentUser = getCurrentUser();
 
-		TicketComments comment = commentsRepo.findById(id).orElseThrow(() -> new RuntimeException("Comment not found"));
+		TicketComments comment = commentsRepo.findById(id).orElseThrow(() -> new ResourceNotFoundException("Comment not found"));
 
 		checkTicketAccess(comment.getTicket(), currentUser);
 
 		if (currentUser.getRole() == User.Role.CUSTOMER && Boolean.TRUE.equals(comment.getInternal())) {
-			throw new RuntimeException("Comment not found");
+			throw new ResourceNotFoundException("Comment not found");
 		}
 
 		return toResponse(comment);
