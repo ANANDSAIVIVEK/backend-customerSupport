@@ -9,6 +9,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.config.annotation.authentication.configuration.AuthenticationConfiguration;
+import org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.http.SessionCreationPolicy;
 import org.springframework.security.web.AuthenticationEntryPoint;
@@ -20,7 +21,7 @@ import com.support.smart_customer_support.dto.ApiErrorResponse;
 import com.support.smart_customer_support.security.JwtAuthenticationFilter;
 
 import tools.jackson.databind.ObjectMapper;
-
+@EnableMethodSecurity
 @Configuration
 public class SecurityConfig {
 

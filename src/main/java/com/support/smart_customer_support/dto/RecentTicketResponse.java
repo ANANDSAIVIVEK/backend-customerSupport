@@ -11,6 +11,7 @@ public record RecentTicketResponse(
 		String subject,
 		Ticket.Status status,
 		Ticket.Priority priority,
-		LocalDateTime createdAt) {
+		LocalDateTime createdAt
+		) {
 
 }

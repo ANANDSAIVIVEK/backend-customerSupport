@@ -1,5 +1,6 @@
 package com.support.smart_customer_support.repo;
 
+import java.util.List;
 import java.util.Optional;
 
 import org.springframework.data.jpa.repository.JpaRepository;
@@ -15,5 +16,7 @@ public interface UserRepo extends JpaRepository<User, Long> {
 	long countByRole(User.Role role);
 
 	// Active users for each role
-	long CountByRoleAndActiveTrue(User.Role role);
+	long countByRoleAndActiveTrue(User.Role role);
+	
+	List<User> findByRoleAndActiveTrue(User.Role role);
 }

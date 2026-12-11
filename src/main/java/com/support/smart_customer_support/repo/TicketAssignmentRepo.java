@@ -21,4 +21,6 @@ public interface TicketAssignmentRepo extends JpaRepository<TicketAssignment, Lo
 
 	// Agent's five most recent active assignments
 	List<TicketAssignment> findTop5ByAgent_IdAndActiveTrueOrderByAssignedAtDesc(Long agentId);
+	
+	long countByAgent_IdAndActiveTrue(Long agentId);
 }

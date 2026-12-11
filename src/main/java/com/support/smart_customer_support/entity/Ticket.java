@@ -29,6 +29,86 @@ public class Ticket {
 		return ticketNo;
 	}
 
+	public Sentiment getSentiment() {
+		return sentiment;
+	}
+
+	public void setSentiment(Sentiment sentiment) {
+		this.sentiment = sentiment;
+	}
+
+	public BigDecimal getSentimentScore() {
+		return sentimentScore;
+	}
+
+	public void setSentimentScore(BigDecimal sentimentScore) {
+		this.sentimentScore = sentimentScore;
+	}
+
+	public String getAiPriorityReason() {
+		return aiPriorityReason;
+	}
+
+	public void setAiPriorityReason(String aiPriorityReason) {
+		this.aiPriorityReason = aiPriorityReason;
+	}
+
+	public String getAiSuggestedResolution() {
+		return aiSuggestedResolution;
+	}
+
+	public void setAiSuggestedResolution(String aiSuggestedResolution) {
+		this.aiSuggestedResolution = aiSuggestedResolution;
+	}
+
+	public String getResolutionNotes() {
+		return resolutionNotes;
+	}
+
+	public void setResolutionNotes(String resolutionNotes) {
+		this.resolutionNotes = resolutionNotes;
+	}
+
+	public Integer getFeedbackRating() {
+		return feedbackRating;
+	}
+
+	public void setFeedbackRating(Integer feedbackRating) {
+		this.feedbackRating = feedbackRating;
+	}
+
+	public String getFeedbackComment() {
+		return feedbackComment;
+	}
+
+	public void setFeedbackComment(String feedbackComment) {
+		this.feedbackComment = feedbackComment;
+	}
+
+	public LocalDateTime getCreatedAt() {
+		return createdAt;
+	}
+
+	public void setCreatedAt(LocalDateTime createdAt) {
+		this.createdAt = createdAt;
+	}
+
+	public LocalDateTime getUpdatedAt() {
+		return updatedAt;
+	}
+
+	public void setUpdatedAt(LocalDateTime updatedAt) {
+		this.updatedAt = updatedAt;
+	}
+
+	public LocalDateTime getResolvedAt() {
+		return resolvedAt;
+	}
+
+	public void setResolvedAt(LocalDateTime resolvedAt) {
+		this.resolvedAt = resolvedAt;
+	}
+
 	public void setTicketNo(String ticketNo) {
 		this.ticketNo = ticketNo;
 	}
