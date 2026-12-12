@@ -1,9 +1,15 @@
 package com.support.smart_customer_support.service.impl;
 
+import java.time.LocalDate;
+import java.time.LocalDateTime;
+import java.time.YearMonth;
+import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.stream.Collectors;
 
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
@@ -12,9 +18,13 @@ import org.springframework.transaction.annotation.Transactional;
 
 import com.support.smart_customer_support.dto.AdminDashboardResponse;
 import com.support.smart_customer_support.dto.AgentDashboardResponse;
+import com.support.smart_customer_support.dto.AgentPerformanceResponse;
 import com.support.smart_customer_support.dto.AgentWorkloadResponse;
+import com.support.smart_customer_support.dto.AverageResolutionTimeResponse;
 import com.support.smart_customer_support.dto.CustomerDashboardResponse;
+import com.support.smart_customer_support.dto.MonthlyTicketStatusResponse;
 import com.support.smart_customer_support.dto.RecentTicketResponse;
+import com.support.smart_customer_support.dto.TicketTrendResponse;
 import com.support.smart_customer_support.entity.Ticket;
 import com.support.smart_customer_support.entity.TicketAssignment;
 import com.support.smart_customer_support.entity.User;
@@ -22,8 +32,6 @@ import com.support.smart_customer_support.repo.TicketAssignmentRepo;
 import com.support.smart_customer_support.repo.TicketRepo;
 import com.support.smart_customer_support.repo.UserRepo;
 import com.support.smart_customer_support.service.DashboardService;
-
-
 
 @Service
 @Transactional(readOnly = true)
@@ -164,6 +172,118 @@ public class DashboardServiceImpl implements DashboardService {
 				.stream().map(this::toRecentTicket).toList();
 
 		return new CustomerDashboardResponse(totalTickets, statusCounts, priorityCounts, recentTickets);
+	}
+
+	private double calculateAverageResolutionHours(List<Ticket> tickets) {
+		double totalHours = 0.0;
+		long validTickets = 0;
+
+		for (Ticket ticket : tickets) {
+			LocalDateTime createdAt = ticket.getCreatedAt();
+			LocalDateTime resolvedAt = ticket.getResolvedAt();
+			if (createdAt == null || resolvedAt == null)
+				continue;
+			long seconds = ChronoUnit.SECONDS.between(createdAt, resolvedAt);
+			// Ignore invalid negative durations
+			if (seconds < 0)
+				continue;
+			totalHours += seconds / 3600.0;
+			validTickets++;
+		}
+		if (validTickets == 0)
+			return 0.0;
+
+		return Math.round((totalHours / validTickets) * 100.0) / 100.0; // to give exact hours 2.46 -> may give 2 hours
+																		// by multiplying 100, 246 -> 2.46 hours
+
+	}
+
+	@Override
+	public List<TicketTrendResponse> getTicketTrends() {
+		LocalDate today = LocalDate.now();
+		LocalDate startDate = today.minusDays(29);
+		LocalDateTime start = startDate.atStartOfDay();
+		LocalDateTime end = today.plusDays(1).atStartOfDay();
+		List<Ticket> createdTickets = ticketRepo.findByCreatedAtGreaterThanEqualAndCreatedAtLessThan(start, end);
+		List<Ticket> resolvedTickets = ticketRepo.findByResolvedAtGreaterThanEqualAndResolvedAtLessThan(start, end);
+		Map<LocalDate, Long> createdCounts = createdTickets.stream().filter(t -> t.getCreatedAt() != null)
+				.collect(Collectors.groupingBy(t -> t.getCreatedAt().toLocalDate(), Collectors.counting()));
+
+		Map<LocalDate, Long> resolvedCounts = resolvedTickets.stream().filter(t -> t.getResolvedAt() != null)
+				.collect(Collectors.groupingBy(t -> t.getResolvedAt().toLocalDate(), Collectors.counting()));
+
+		List<TicketTrendResponse> trends = new ArrayList<>();
+		for (LocalDate date = startDate; !date.isAfter(today); date = date.plusDays(1)) {
+			trends.add(new TicketTrendResponse(date,
+					createdCounts.getOrDefault(date, 0L),
+					resolvedCounts.getOrDefault(date, 0L)));
+		}
+		return trends;
+	}
+
+	@Override
+	public List<MonthlyTicketStatusResponse> getMonthlyStatistics() {
+		YearMonth currentMonth = YearMonth.now();
+		YearMonth firstMonth = currentMonth.minusMonths(5);
+		LocalDateTime start = firstMonth.atDay(1).atStartOfDay();
+		LocalDateTime end = currentMonth.plusMonths(1).atDay(1).atStartOfDay();
+		List<Ticket> createdTickets = ticketRepo.findByCreatedAtGreaterThanEqualAndCreatedAtLessThan(start, end);
+		List<Ticket> resolvedTickets = ticketRepo.findByResolvedAtGreaterThanEqualAndResolvedAtLessThan(start, end);
+		Map<YearMonth, Long> createdCounts = createdTickets.stream().filter(t -> t.getCreatedAt() != null)
+				.collect(Collectors.groupingBy(t -> YearMonth.from(t.getCreatedAt()), Collectors.counting()));
+
+		Map<YearMonth, Long> resolvedCounts = resolvedTickets.stream().filter(t -> t.getResolvedAt() != null)
+				.collect(Collectors.groupingBy(t -> YearMonth.from(t.getResolvedAt()), Collectors.counting()));
+
+		Map<YearMonth, Long> unresolvedCounts = createdTickets.stream().filter(t -> t.getCreatedAt() != null)
+				.filter(t -> t.getStatus() != Ticket.Status.RESOLVED && t.getStatus() != Ticket.Status.CLOSED)
+				.collect(Collectors.groupingBy(t -> YearMonth.from(t.getCreatedAt()), Collectors.counting()));
+
+		List<MonthlyTicketStatusResponse> statistics = new ArrayList<>();
+
+		for (YearMonth month = firstMonth; !month.isAfter(currentMonth); month = month.plusMonths(1)) {
+			statistics.add(new MonthlyTicketStatusResponse(month.getYear(),
+					month.getMonthValue(),
+					createdCounts.getOrDefault(month, 0L),
+					resolvedCounts.getOrDefault(month, 0L),
+					unresolvedCounts.getOrDefault(month, 0L)));
+		}
+
+		return statistics;
+	}
+
+	@Override
+	public List<AgentPerformanceResponse> getAgentPerformance() {
+		List<User> agents = userRepo.findByRoleAndActiveTrue(User.Role.AGENT);
+	    List<AgentPerformanceResponse> performance = new ArrayList<>();
+	    
+	    for(User agent: agents) {
+	    	List<Ticket> resolvedTickets = ticketRepo.findByResolvedBy_IdAndResolvedAtIsNotNull(agent.getId());
+	    	double averageHours = calculateAverageResolutionHours(resolvedTickets);
+	    	performance.add(new AgentPerformanceResponse(
+	                agent.getId(),
+	                agent.getName(),
+	                resolvedTickets.size(),
+	                averageHours
+	        ));
+	    }
+		return performance.stream().sorted(Comparator.comparingLong(
+                AgentPerformanceResponse::resolvedTickets)
+				.reversed())
+				.toList();
+	}
+
+	@Override
+	public AverageResolutionTimeResponse getAverageResolutionTime() {
+		List<Ticket> resolvedTickets = ticketRepo.findByResolvedAtIsNotNull();
+		double averageHours = calculateAverageResolutionHours(resolvedTickets);
+		long validCount = resolvedTickets.stream()
+	            .filter(t -> t.getCreatedAt() != null)
+	            .filter(t -> t.getResolvedAt() != null)
+	            .filter(t -> !t.getResolvedAt().isBefore(t.getCreatedAt()))
+	            .count();
+
+		return new AverageResolutionTimeResponse(validCount, averageHours);
 	}
 
 }

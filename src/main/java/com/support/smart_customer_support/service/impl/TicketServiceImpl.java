@@ -1,5 +1,6 @@
 package com.support.smart_customer_support.service.impl;
 
+import java.time.LocalDateTime;
 import java.util.List;
 import java.util.UUID;
 
@@ -72,7 +73,8 @@ public class TicketServiceImpl implements TicketService {
 	// Find ticket
 	private Ticket findTicket(Long id) {
 
-		return ticketRepo.findById(id).orElseThrow(() -> new ResourceNotFoundException("Ticket not found with ID: " + id));
+		return ticketRepo.findById(id)
+				.orElseThrow(() -> new ResourceNotFoundException("Ticket not found with ID: " + id));
 	}
 
 	// 1. Create ticket
@@ -92,7 +94,7 @@ public class TicketServiceImpl implements TicketService {
 					.orElseThrow(() -> new ResourceNotFoundException("Customer not found"));
 
 			if (customer.getRole() != User.Role.CUSTOMER) {
-				throw new ForbiddenException	("Ticket must belong to a customer");
+				throw new ForbiddenException("Ticket must belong to a customer");
 			}
 		} else {
 			throw new AccessDeniedException("Agents cannot create customer tickets");
@@ -163,7 +165,12 @@ public class TicketServiceImpl implements TicketService {
 			// Admin can update all permitted ticket fields
 			existingTicket.setSubject(ticket.getSubject());
 			existingTicket.setDescription(ticket.getDescription());
+			Ticket.Status previousStatus = existingTicket.getStatus();
 			existingTicket.setStatus(ticket.getStatus());
+			if(ticket.getStatus() == Ticket.Status.RESOLVED && previousStatus != Ticket.Status.RESOLVED){
+				existingTicket.setResolvedAt(LocalDateTime.now());
+				existingTicket.setResolvedBy(currentUser);
+			}
 			existingTicket.setPriority(ticket.getPriority());
 		} else if (isAgent(currentUser) && isAssignedAgent(id, currentUser.getId())) {
 			// Agent can update ticket status only
@@ -212,6 +219,10 @@ public class TicketServiceImpl implements TicketService {
 			throw new BadRequestException("Move the ticket to IN_PROGRESS before resolving it");
 		}
 		ticket.setStatus(status);
+		if (status == Ticket.Status.RESOLVED) {
+			ticket.setResolvedAt(LocalDateTime.now());
+			ticket.setResolvedBy(currentUser);
+		}
 
 		return ticketRepo.save(ticket);
 	}

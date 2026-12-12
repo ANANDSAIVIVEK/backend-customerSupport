@@ -224,6 +224,14 @@ public class Ticket {
 	@Column(name = "feedback_comment", columnDefinition = "TEXT")
 	private String feedbackComment;
 
+	public User getResolvedBy() {
+		return resolvedBy;
+	}
+
+	public void setResolvedBy(User resolvedBy) {
+		this.resolvedBy = resolvedBy;
+	}
+
 	// ========== Timestamps ==========
 	@CreationTimestamp
 	@Column(name = "created_at", nullable = false, updatable = false)
@@ -235,6 +243,10 @@ public class Ticket {
 
 	@Column(name = "resolved_at")
 	private LocalDateTime resolvedAt;
+
+	@ManyToOne(fetch = FetchType.LAZY)
+	@JoinColumn(name = "resolved_by")
+	private User resolvedBy;
 
 	// ========== Enums ==========
 	public enum Status {
